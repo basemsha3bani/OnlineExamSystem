@@ -119,7 +119,7 @@ static class BrokerResilienceChecks
             Interlocked.Increment(ref Publishes);
             return Task.CompletedTask;
         }
-        public async Task SendOneBatchAsync(CancellationToken ct)
+        public async Task SendOneBatchAsync(CancellationToken ct, System.Func<Task> onSubscribed = null)
         {
             Interlocked.Increment(ref Notifications);
             await Task.Delay(Timeout.Infinite, ct);

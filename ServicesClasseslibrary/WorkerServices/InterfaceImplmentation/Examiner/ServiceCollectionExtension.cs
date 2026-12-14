@@ -48,6 +48,7 @@ namespace ServicesClasseslibrary.WorkerServices.InterfaceImplementation.Examiner
             services.AddHostedService<AttemptEvaluationCompletionChecker>();
             services.AddHostedService<AttemptEvaluationsCompletionNotifier>(); 
             services.AddSignalR();
+            services.AddSingleton<EvaluationDelayStatus>();
             services.AddScoped<IExaminerAttemptBackgroundService, ExaminerAttemptBackgroundService>();
             services.AddSingleton<IEvaluationResultQueue, RabbitMqEvaluationResultQueue>();
             services.AddScoped<IEvaluationPublisher, AttemptEvaluationOrchestrator>();

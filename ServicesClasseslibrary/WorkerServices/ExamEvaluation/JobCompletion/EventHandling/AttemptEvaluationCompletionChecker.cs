@@ -1,6 +1,9 @@
 using Domain.DTOs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.SignalR;
+using RabbitMQ.Client.Exceptions;
+using System.IO;
 using OnlineExamSystem.Application.Interface.Events;
 using ServicesClasseslibrary.WorkerServices.Interface.Analytics;
 using ServicesClasseslibrary.WorkerServices.Interface.Examiner;
@@ -45,32 +48,50 @@ namespace ServicesClasseslibrary.WorkerServices.ExamEvaluation
             //await this.RunNotificationsAsync(ct);
         }
     }
-        public class AttemptEvaluationsCompletionNotifier:BackgroundWorkerLoop
+    public class AttemptEvaluationsCompletionNotifier : BackgroundWorkerLoop
+    {
+        private readonly IServiceScopeFactory scopes;
+        private readonly IHubContext<EvaluationHub> hub;
+        private readonly EvaluationDelayStatus delayStatus;
+
+        public AttemptEvaluationsCompletionNotifier(
+            ILogger<AttemptEvaluationsCompletionNotifier> logger,
+            BrokerWorkerOptions options,
+            IServiceScopeFactory scopes,
+            IHubContext<EvaluationHub> hub,
+            EvaluationDelayStatus delayStatus)
+            : base(logger, options.EvaluationInterval, options.RetryDelay)
         {
-            private readonly IServiceScopeFactory scopes;   
-        public AttemptEvaluationsCompletionNotifier(ILogger<AttemptEvaluationsCompletionNotifier> logger, BrokerWorkerOptions options, IServiceScopeFactory scopes) : base(logger, options.EvaluationInterval,options.RetryDelay)
-            {
-                this.scopes = scopes;
+            this.scopes = scopes;
+            this.hub = hub;
+            this.delayStatus = delayStatus;
         }
 
-            protected override async Task RunAsync(CancellationToken ct)
-            {
-                await this.RunNotificationsAsync(ct);
-            }
-
-            // The notifier owns a long-lived consumer seon, so it must not block publishing.
-            private async Task RunNotificationsAsync(CancellationToken ct)
+        protected override async Task RunAsync(CancellationToken ct)
         {
-            
+            using var scope = scopes.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<IEvaluationNotifier>()
+                .SendOneBatchAsync(ct, () => delayStatus.SetAsync(hub, false, ct));
+        }
+
+        protected override async Task HandleExceptionAsync(Exception exception, CancellationToken ct)
+        {
+            if (!ct.IsCancellationRequested &&
+                exception is BrokerUnreachableException or AlreadyClosedException or IOException)
+            {
                 try
                 {
-                    using var scope = scopes.CreateScope();
-                    await scope.ServiceProvider.GetRequiredService<IEvaluationNotifier>().SendOneBatchAsync(ct);
-                   
+                    await delayStatus.SetAsync(hub, true, ct);
                 }
-                //catch (System.OperationCanceledException) when (ct.IsCancellationRequested) { }
-                catch (System.Exception ex) { await HandleExceptionAsync(ex, ct); }
-           
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+                catch (Exception notificationException)
+                {
+                    exception = new AggregateException(exception, notificationException);
+                }
+            }
+
+            await base.HandleExceptionAsync(exception, ct);
         }
+
     }
 }

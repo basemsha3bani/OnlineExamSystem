@@ -38,8 +38,6 @@ services:
     ports:
       - "5000:8080"
     depends_on:
-      rabbitmq:
-        condition: service_healthy
       sql:
         condition: service_healthy
     environment:

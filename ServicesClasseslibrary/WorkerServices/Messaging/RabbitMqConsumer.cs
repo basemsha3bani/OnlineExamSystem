@@ -12,7 +12,7 @@ namespace ServicesClasseslibrary.WorkerServices.Messaging
         private readonly ILogger<RabbitMqConsumer> logger;
         public RabbitMqConsumer(IRabbitMqConnectionProvider connections, ILogger<RabbitMqConsumer> logger)
         { this.connections = connections; this.logger = logger; }
-        public async Task RunAsync(string[] queues, Func<ReadOnlyMemory<byte>, Task> handle, CancellationToken ct)
+        public async Task RunAsync(string[] queues, Func<ReadOnlyMemory<byte>, Task> handle, CancellationToken ct, Func<Task> onSubscribed = null)
         {
             await using var channel = await connections.OpenChannelAsync(false, ct);
             await RabbitMqTopology.DeclareAsync(channel, ct);
@@ -39,6 +39,7 @@ namespace ServicesClasseslibrary.WorkerServices.Messaging
             };
             foreach (var queue in queues) await channel.BasicConsumeAsync(queue, false, consumer, ct);
             logger.LogInformation("RabbitMQ consumer connected for {Queues}", string.Join(", ", queues));
+            if (onSubscribed != null) await onSubscribed();
             while (!ct.IsCancellationRequested)
             {
                 if (!channel.IsOpen) throw new System.IO.IOException("RabbitMQ consumer channel closed.");

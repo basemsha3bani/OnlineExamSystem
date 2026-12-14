@@ -7,6 +7,7 @@
 
 
 
+<div id="evaluationDelayStatus" class="alert alert-warning" role="status" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
 <script type="text/javascript">
 
@@ -16,18 +17,26 @@
         .withUrl(`/evaluationHub?candidateId=${candidateId}`)
         .build();
 
+    connection.on("EvaluationDelayChanged", function (message) {
+        const status = document.getElementById("evaluationDelayStatus");
+        status.textContent = message || "";
+        status.hidden = !message;
+    });
+
+    const badge = document.getElementById("notificationCount");
+    const list = document.getElementById("notificationList");
+
     connection.on("EvaluationCompleted", function (examTitle) {
         console.log("Exam evaluated:", examTitle);
 
         // Update badge
-        const badge = document.getElementById("notificationCount");
         const evaluationUrl = "@Url.Action("Result", "Examiner")";
-        let count = parseInt(badge.textContent || "0") + 1;
-        badge.textContent = count;
-        badge.style.display = "inline";
+        if (list.style.display === "none") {
+            badge.textContent = Number(badge.textContent) + 1;
+            badge.style.display = "inline";
+        }
 
         // Add to list
-        const list = document.getElementById("notificationList");
         const item = document.createElement("div");
         item.className = "p-2 border-bottom";
         //concat a vriable
@@ -43,7 +52,11 @@
 
     // Toggle list
     document.getElementById("examNotificationBell")?.addEventListener("click", () => {
-        const list = document.getElementById("notificationList");
-        list.style.display = list.style.display === "none" ? "block" : "none";
+        const opening = list.style.display === "none";
+        list.style.display = opening ? "block" : "none";
+        if (opening) {
+            badge.textContent = "0";
+            badge.style.display = "none";
+        }
     });
 </script>

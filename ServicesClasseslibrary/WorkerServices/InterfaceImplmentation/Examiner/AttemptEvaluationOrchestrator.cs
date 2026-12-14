@@ -74,7 +74,7 @@ namespace ServicesClasseslibrary.WorkerServices.InterfaceImplementation.Examiner
 
         }
 
-        public Task SendOneBatchAsync(CancellationToken ct) => consumer.RunAsync(
+        public Task SendOneBatchAsync(CancellationToken ct, Func<Task> onSubscribed = null) => consumer.RunAsync(
             new[] { RabbitMqTopology.PassedQueue, RabbitMqTopology.FailedQueue }, async body =>
             {
                 var result = JsonConvert.DeserializeObject<Tuple<int, int, decimal>>(Encoding.UTF8.GetString(body.Span))
@@ -84,6 +84,6 @@ namespace ServicesClasseslibrary.WorkerServices.InterfaceImplementation.Examiner
                 await scope.ServiceProvider.GetRequiredService<IExamAttemptOprations>()
                     .MarkOutboxMessageProcessedAsync(result.Item1, ct);
                 results.TryDequeue(result);
-            }, ct);
+            }, ct, onSubscribed);
     }
 }

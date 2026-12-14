@@ -43,7 +43,7 @@ namespace ServicesClasseslibrary.WorkerServices.Messaging
             }
         }
 
-        protected async Task HandleExceptionAsync(Exception exception, CancellationToken ct)
+        protected virtual async Task HandleExceptionAsync(Exception exception, CancellationToken ct)
         {
             try { logger.LogError(exception, "Background operation failed; retrying in {RetryDelay} seconds", retryDelay.TotalSeconds); }
             catch (Exception loggingError)
