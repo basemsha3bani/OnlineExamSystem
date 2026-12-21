@@ -4,7 +4,7 @@
     ViewData["Title"] = "Index";
 }
 
-<h1>Index</h1>
+<h1>Study subjects</h1>
 
 <p>
     <a asp-action="Create">Create New</a>
@@ -15,6 +15,7 @@
             <th>
                 @Html.DisplayNameFor(model => model.SubjectName)
             </th>
+            <th>Chapters</th>
             <th></th>
         </tr>
     </thead>
@@ -23,6 +24,8 @@
         <tr>
             <td>
                     @Html.DisplayFor(modelItem => item.SubjectName)
+            </td>
+            <td>@item.NumberOfChapters
             </td>
             <td>
                 <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |

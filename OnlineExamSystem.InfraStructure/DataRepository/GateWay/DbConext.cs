@@ -23,6 +23,8 @@ namespace DataRepository.GateWay
          
 
           
+            if (optionsBuilder.IsConfigured) return;
+
             string conn = _connectionConfiguration.GetConnectionString();
 
             optionsBuilder.UseSqlServer(conn);

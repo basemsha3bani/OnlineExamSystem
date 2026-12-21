@@ -11,12 +11,22 @@ namespace OnlineExamSystem.Controllers
         public StudySubjectsController(IStudySubjectsService service) { _service = service; }
 
         public IActionResult Index() => View(_service.list());
-        public IActionResult Create() => View();
+        public IActionResult Create() => View(new Models.StudySubject());
 
         [HttpPost, ValidateAntiForgeryToken]
-        public IActionResult Create(StudySubjectDTO m)
+        public IActionResult Create(Models.StudySubject m)
         {
-            if (ModelState.IsValid) { try { _service.Add(m); return RedirectToAction(nameof(Index)); } catch (Domain.Exceptions.DomainException ex) { ModelState.AddModelError("", ex.Message); } }
+            if (!ModelState.IsValid) return View(m);
+            try
+            {
+                _service.Add(StudySubjectDTO.Define(SubjectName: m.SubjectName.Trim(),
+                    NumberOfChapters: m.NumberOfChapters));
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Domain.Exceptions.DomainException ex)
+            {
+                ModelState.AddModelError("", ex.Message);
+            }
             return View(m);
         }
         // Edit/Delete same as DifficultyLevels - copy paste

@@ -12,6 +12,7 @@ using ServicesClasseslibrary.WorkerServices.ExamEvaluation.JobExecuting;
 using ServicesClasseslibrary.WorkerServices.Interface.Examiner;
 using ServicesClasseslibrary.WorkerServices.InterfaceImplementation.Examiner;
 using OnlineExamSystem.Application.Interface.Events;
+using OnlineExamSystem.Application.Implmentation.Analytics;
 static class BrokerResilienceChecks
 {
     public static async Task RunAsync()
@@ -49,7 +50,7 @@ static class BrokerResilienceChecks
             await worker.StopAsync(CancellationToken.None);
         }
         scopes = new ThrowingScopes();
-        using (var checker = new AttemptEvaluationCompletionChecker(scopes, NullLogger<AttemptEvaluationCompletionChecker>.Instance, options, new EvaluationResultQueue()))
+        using (var checker = new AttemptEvaluationCompletionChecker(scopes, NullLogger<AttemptEvaluationCompletionChecker>.Instance, options, new EvaluationResultQueue(), new AnalyticsQueue()))
         {
             await checker.StartAsync(CancellationToken.None);
             await Until(() => scopes.Calls >= 2);
@@ -63,7 +64,7 @@ static class BrokerResilienceChecks
             .AddSingleton<IEvaluationNotifier>(completion)
             .BuildServiceProvider())
         using (var checker = new AttemptEvaluationCompletionChecker(services.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<AttemptEvaluationCompletionChecker>.Instance, options, new EvaluationResultQueue()))
+            NullLogger<AttemptEvaluationCompletionChecker>.Instance, options, new EvaluationResultQueue(), new AnalyticsQueue()))
         {
             await checker.StartAsync(CancellationToken.None);
             await Until(() => completion.Publishes >= 3 && completion.Notifications == 1);
@@ -93,10 +94,11 @@ static class BrokerResilienceChecks
         try
         {
             Console.SetError(capturedError);
-            await BackgroundWorkerLoop.RunAsync(_ => {
+            using var loop = new RetryProbe(() => {
                 if (++failures < 3) throw new IOException("Simulated outage");
-                loopCancellation.Cancel(); return Task.CompletedTask;
-            }, new ThrowingLogger(), options.RetryDelay, options.RetryDelay, loopCancellation.Token);
+                loopCancellation.Cancel();
+            }, options.RetryDelay);
+            await loop.RunUntilCancelledAsync(loopCancellation.Token);
         }
         finally { Console.SetError(originalError); }
         if (failures != 3 || !capturedError.ToString().Contains("Logging provider failed")) throw new Exception("Logging-provider failures must use the fallback and keep retrying");
@@ -125,6 +127,18 @@ static class BrokerResilienceChecks
             await Task.Delay(Timeout.Infinite, ct);
         }
     }
+    sealed class RetryProbe(Action operation, TimeSpan delay)
+        : BackgroundWorkerLoop(new ThrowingLogger(), delay, delay)
+    {
+        public Task RunUntilCancelledAsync(CancellationToken token) => ExecuteAsync(token);
+
+        protected override Task RunAsync(CancellationToken ct)
+        {
+            operation();
+            return Task.CompletedTask;
+        }
+    }
+
     sealed class ThrowingLogger : ILogger
     {
         public IDisposable BeginScope<TState>(TState state) where TState : notnull => null;
