@@ -1,5 +1,5 @@
 services:
-  rabbitmq:
+ rabbitmq:
     image: rabbitmq:3-management
     environment:
       RABBITMQ_DEFAULT_USER: guest
@@ -12,14 +12,25 @@ services:
       timeout: 30s
       retries: 12
       start_period: 240s
-
-  sql:
+ nginx:
+    image: nginx:alpine
+    hostname: 'nginx'
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/proxy.conf:/etc/nginx/proxy.conf:ro
+      - ./nginx/logs/:/var/log/nginx/
+    ports:
+      - '8090:80'
+    depends_on:
+      - api
+    restart: always
+ sql:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD in .env}"
     ports:
-      - "127.0.0.1:1433:1433"
+      - "127.0.0.1:1434:1433"
     volumes:
       - sql_data:/var/opt/mssql
     healthcheck:
@@ -30,8 +41,7 @@ services:
       timeout: 5s
       retries: 15
       start_period: 30s
-
-  api:
+ api:
     build:
       context: .
       dockerfile: Dockerfile
@@ -40,13 +50,40 @@ services:
     depends_on:
       sql:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       RabbitMq__Host: rabbitmq
       RabbitMq__Port: "5672"
-      ConnectionStrings__DbCoreConnectionString: "Server=sql,1433;Database=OnlineExamSystem;User Id=sa;Password=${SQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+      Redis_HOSTNAME: "redis:6379,abortConnect=false"
+      ConnectionStrings__DbCoreConnectionString: "Server=sql,1433;Database=OnlineExamSystem;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=False;MultipleActiveResultSets=True"
     restart: on-failure
-
+ redis:
+     image: "redis:alpine"
+     environment:
+      - REDIS_REPLICATION_MODE=master
+     ports:
+      - '6379:6379'
+     healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      
+ redis_commander:
+    depends_on:
+      - redis
+    image: rediscommander/redis-commander
+    restart: always
+    environment:
+    - REDIS_HOST=redis
+    ports:
+    - "8085:8081"	
 volumes:
-  rabbit_data:
-  sql_data:
+     sql_data:
+     rabbit_data:
+
+
+
+ 

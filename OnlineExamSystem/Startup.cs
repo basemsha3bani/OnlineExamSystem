@@ -1,12 +1,13 @@
 using DataRepository;
-using DataRepository.DataRepositoryEntities.DataRepositoryEntityOperationsClasses;
+
 using DataRepository.GateWay;
-using Domain.Aggregates;
-using Domain.Entities;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.HttpsPolicy;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.StackExchangeRedis;
+using Microsoft.Extensions.Caching.StackExchangeRedis; // Add this using directive
+
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -16,9 +17,8 @@ using ServicesClasseslibrary;
 
 using ServicesClasseslibrary.WorkerServices.ExamEvaluation;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+
+using StackExchange.Redis;
 
 namespace OnlineExamSystem
 {
@@ -36,7 +36,31 @@ namespace OnlineExamSystem
         {
             services.AddDbContext<DbConext>();
             services.AddDbContextFactory<DbConext>(options => { },ServiceLifetime.Scoped);
-            services.AddDistributedMemoryCache();
+
+
+
+
+
+            
+            
+
+            services.AddSession(options =>
+            {
+                options.IdleTimeout = TimeSpan.FromMinutes(20);
+                options.Cookie.HttpOnly = true;
+                options.Cookie.IsEssential = true;
+            });
+            var redisHostName = Environment.GetEnvironmentVariable("Redis_HOSTNAME") ?? "localhost:6379";
+            var redisOptions = ConfigurationOptions.Parse(redisHostName);
+            redisOptions.AbortOnConnectFail = false;
+            redisOptions.ConnectRetry = 10;
+            redisOptions.ConnectTimeout = 5000;
+            services.AddStackExchangeRedisCache(options =>
+            {
+                options.ConfigurationOptions = redisOptions;
+                options.InstanceName = "ExamSystem:";
+            });
+            var redis = ConnectionMultiplexer.Connect(redisOptions);
 
             services.AddControllersWithViews(options =>
             {
@@ -82,7 +106,7 @@ namespace OnlineExamSystem
                     pattern: "{controller=Home}/{action=Index}/{id?}");
                 endpoints.MapHub<EvaluationHub>("/evaluationHub");
             });
-           
+          
             
         }
     }
