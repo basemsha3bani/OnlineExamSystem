@@ -1,24 +1,20 @@
 using DataRepository;
-
 using DataRepository.GateWay;
-
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.StackExchangeRedis;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Caching.StackExchangeRedis; // Add this using directive
-
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using OnlineExamSystem.Models;
+using Microsoft.Extensions.Logging;
 using OnlineExamSystem.Application;
+using OnlineExamSystem.Models;
 using ServicesClasseslibrary;
-
 using ServicesClasseslibrary.WorkerServices.ExamEvaluation;
-using System;
-
 using StackExchange.Redis;
+using System;
 
 namespace OnlineExamSystem
 {
@@ -94,9 +90,7 @@ namespace OnlineExamSystem
             }
             app.UseHttpsRedirection();
             app.UseStaticFiles();
-
             app.UseRouting();
-
             app.UseAuthorization();
             app.UseSession();
             app.UseEndpoints(endpoints =>

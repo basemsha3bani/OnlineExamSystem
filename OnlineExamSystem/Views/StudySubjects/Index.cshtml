@@ -36,3 +36,17 @@
 }
     </tbody>
 </table>
+<div class="d-flex align-items-center gap-2 mt-3">
+    @if (ViewBag.Page > 1)
+    {
+        <a class="btn btn-outline-primary" href="/StudySubjects?page=@(ViewBag.Page - 1)&pageSize=@ViewBag.PageSize">Previous</a>
+    }
+    <span>Page @ViewBag.Page of @ViewBag.TotalPages — @ViewBag.TotalCount total</span>
+    @if (ViewBag.Page < ViewBag.TotalPages)
+    {
+        <a class="btn btn-outline-primary" href="/StudySubjects?page=@(ViewBag.Page + 1)&pageSize=@ViewBag.PageSize">Next</a>
+    }
+    <span class="ms-3">Page size:</span>
+    <a href="/StudySubjects?page=1&pageSize=10">10</a> |
+    <a href="/StudySubjects?page=1&pageSize=50">50</a>
+</div>

@@ -33,7 +33,7 @@ namespace OnlineExamSystem.Application
 
             exams.Edit(exam);
         }
-        private Domain.Aggregates.StudySubject Subject(ExamDTO exam)
+        private Domain.Aggregates.StudySubjects Subject(ExamDTO exam)
         {
             return Domain.Aggregates.Exam.CheckDefinition(exam, subjects.GetById(exam.StudySubjectId),
                 sections.List(exam.Id).SelectMany(s => s.ChapterNumbers));

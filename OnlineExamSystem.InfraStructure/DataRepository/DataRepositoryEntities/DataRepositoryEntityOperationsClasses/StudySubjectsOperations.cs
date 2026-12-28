@@ -12,13 +12,13 @@ namespace DataRepository.DataRepositoryEntities.DataRepositoryEntityOperationsCl
 {
     public class StudySubjectsOperations : IStudySubjectsOperations
     {
-        private readonly ContextGateway<StudySubject> gateway;
+        private readonly ContextGateway<StudySubjects> gateway;
         private readonly IMapper mapper;
-        public StudySubjectsOperations(ContextGateway<StudySubject> gateway, IMapper mapper)
+        public StudySubjectsOperations(ContextGateway<StudySubjects> gateway, IMapper mapper)
         { this.gateway = gateway; this.mapper = mapper; }
         public void Add(StudySubjectDTO model)
         {
-            var entity = mapper.Map<StudySubject>(model);
+            var entity = mapper.Map<StudySubjects>(model);
             entity.ChangeId(0);
             gateway.Add(entity); gateway.SaveChanges();
         }
@@ -35,5 +35,12 @@ namespace DataRepository.DataRepositoryEntities.DataRepositoryEntityOperationsCl
         }
         public StudySubjectDTO GetById(int id) => mapper.Map<StudySubjectDTO>(gateway.GetById(e => e.Id == id));
         public List<StudySubjectDTO> list() => mapper.Map<List<StudySubjectDTO>>(gateway.List());
+        public List<StudySubjectDTO> list(int page, int pageSize)
+        {
+            int skip = (page - 1) * pageSize;
+            return mapper.Map<List<StudySubjectDTO>>(gateway.ListPaged(null, skip, pageSize,null));
+        }
+
+        public int count() => gateway.Count<StudySubjects>();
     }
 }

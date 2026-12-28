@@ -10,7 +10,7 @@ if (args.Contains("--analytics-only")) return;
 EntityChecks.Run();
 var roots = typeof(Exam).Assembly.GetTypes().Where(t => t.IsClass && typeof(IAggregateRoot).IsAssignableFrom(t)).Select(t => t.Name).OrderBy(n => n).ToArray();
 if (!roots.SequenceEqual(new[] { "Exam", "ExamAttempt", "StudySubject" })) throw new Exception("The aggregate roots must be StudySubject, Exam, and ExamAttempt.");
-var subject = StudySubject.Define(Id: 1, SubjectName: "Math", NumberOfChapters: 10);
+var subject = StudySubjects.Define(Id: 1, SubjectName: "Math", NumberOfChapters: 10);
 const int Easy = 1, Medium = 2, Hard = 3;
 void Throws<T>(Action action) where T : Exception
 {

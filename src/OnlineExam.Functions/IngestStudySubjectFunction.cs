@@ -34,7 +34,7 @@ public class IngestStudySubjectFunction(DbConext db)
             return error;
         }
 
-        var subject = StudySubject.Define(SubjectName: input.SubjectName.Trim(),
+        var subject = StudySubjects.Define(SubjectName: input.SubjectName.Trim(),
             NumberOfChapters: input.NumberOfChapters);
         db.StudySubjects.Add(subject);
         await db.SaveChangesAsync(cancellationToken);

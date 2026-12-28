@@ -30,8 +30,8 @@ static class ExamAttemptBuilderDatabaseChecks
                 if (connection.InitialCatalog != database || connection.DataSource != @"(localdb)\MSSQLLocalDB")
                     throw new Exception("Refusing to run regression checks against a non-test database.");
                 db.Database.EnsureCreated(); created = true;
-                var subject = StudySubject.Define( SubjectName: "Builder regression", NumberOfChapters: 2 );
-                var otherSubject = StudySubject.Define( SubjectName: "Other subject", NumberOfChapters: 2 );
+                var subject = StudySubjects.Define( SubjectName: "Builder regression", NumberOfChapters: 2 );
+                var otherSubject = StudySubjects.Define( SubjectName: "Other subject", NumberOfChapters: 2 );
                 var easy = DifficultyLevels.Define( DifficultyLevelName: "Easy" );
                 var medium = DifficultyLevels.Define( DifficultyLevelName: "Medium" );
                 var hard = DifficultyLevels.Define( DifficultyLevelName: "Hard" );

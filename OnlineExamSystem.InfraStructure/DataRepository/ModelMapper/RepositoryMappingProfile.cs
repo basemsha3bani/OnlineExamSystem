@@ -19,12 +19,12 @@ public class RepositoryMappingProfile : Profile
             d.ChangeDifficultyLevelName(s.DifficultyLevelName);
             return d;
         });
-        CreateMap<StudySubject, StudySubjectDTO>().ConvertUsing((s, d, c) => s == null ? null : StudySubjectDTO.Define(Id: s.Id, NumberOfChapters: s.NumberOfChapters, SubjectName: s.SubjectName));
-        CreateMap<StudySubjectDTO, StudySubject>().ConvertUsing((s, d, c) =>
+        CreateMap<StudySubjects, StudySubjectDTO>().ConvertUsing((s, d, c) => s == null ? null : StudySubjectDTO.Define(Id: s.Id, NumberOfChapters: s.NumberOfChapters, SubjectName: s.SubjectName));
+        CreateMap<StudySubjectDTO, StudySubjects>().ConvertUsing((s, d, c) =>
         {
             if (s == null) return null;
-            if (d == null) return StudySubject.Define(Id: s.Id, NumberOfChapters: s.NumberOfChapters, SubjectName: s.SubjectName);
-            _ = StudySubject.Define(Id: s.Id, NumberOfChapters: s.NumberOfChapters, SubjectName: s.SubjectName);
+            if (d == null) return StudySubjects.Define(Id: s.Id, NumberOfChapters: s.NumberOfChapters, SubjectName: s.SubjectName);
+            _ = StudySubjects.Define(Id: s.Id, NumberOfChapters: s.NumberOfChapters, SubjectName: s.SubjectName);
             d.ChangeId(s.Id);
             d.ChangeNumberOfChapters(s.NumberOfChapters);
             d.ChangeSubjectName(s.SubjectName);

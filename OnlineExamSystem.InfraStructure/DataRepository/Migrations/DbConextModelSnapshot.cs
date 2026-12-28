@@ -318,9 +318,14 @@ namespace DataRepository.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("SubjectName")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SubjectName")
+                        .IsUnique()
+                        .HasFilter("[SubjectName] IS NOT NULL");
 
                     b.ToTable("StudySubjects");
                 });

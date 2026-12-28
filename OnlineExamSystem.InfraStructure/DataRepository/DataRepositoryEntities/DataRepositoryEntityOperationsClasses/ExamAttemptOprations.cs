@@ -40,6 +40,10 @@ namespace DataRepository.DataRepositoryEntities.DataRepositoryEntityOperationsCl
         {
             var entity = gateway.GetById(e => e.Id == attempt.Id) ?? throw new InvalidOperationException("Difficulty level not found.");
             mapper.Map(attempt, entity);
+            if(attempt.Status != "Submitted")
+            {
+              context.Entry(entity).OriginalValues["Version"] = attempt.Version;
+            }   
             await gateway.SaveChangesAsync();   
         }
       

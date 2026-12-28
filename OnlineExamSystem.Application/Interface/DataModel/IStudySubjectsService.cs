@@ -10,5 +10,8 @@ namespace OnlineExamSystem.Application.Interface
         void Delete(int id);
         StudySubjectDTO GetById(int id);
         List<StudySubjectDTO> list();
+        List<StudySubjectDTO> list(int page, int pageSize);
+
+        int count();
     }
 }

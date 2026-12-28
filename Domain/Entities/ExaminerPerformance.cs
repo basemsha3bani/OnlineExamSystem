@@ -7,7 +7,7 @@ namespace Domain.Entities
     {
         public int UserId { get; private set; }
         public int SubjectId { get; private set; }
-        public virtual StudySubject Subject { get; private set; }
+        public virtual StudySubjects Subject { get; private set; }
         public void ChangeSubjectId(int value) => SubjectId = EntityRules.Positive(value, "Subject");
 
         public int TotalAttempts { get; private set; }

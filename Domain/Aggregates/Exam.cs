@@ -13,12 +13,12 @@ namespace Domain.Aggregates
 
         public decimal TotalMarks { get; private set; }
 
-        public StudySubject StudySubject { get; private set; }
+        public StudySubjects StudySubject { get; private set; }
 
         public List<ExamSections> Sections { get; private set; } = new List<ExamSections>();
 
         private Exam() { }
-        public static Exam Define(int Id = default, string Title = default, int StudySubjectId = default, decimal TotalMarks = default, StudySubject StudySubject = default, List<ExamSections> Sections = default)
+        public static Exam Define(int Id = default, string Title = default, int StudySubjectId = default, decimal TotalMarks = default, StudySubjects StudySubject = default, List<ExamSections> Sections = default)
         {
             var value = new Exam();
             value.ChangeId(Id);
@@ -33,14 +33,14 @@ namespace Domain.Aggregates
         public void ChangeTitle(string value) => Title = EntityRules.Required(value, "Title");
         public void ChangeStudySubjectId(int value) => StudySubjectId = EntityRules.NonNegative(value, "StudySubjectId");
         public void ChangeTotalMarks(decimal value) => TotalMarks = value;
-        public void ChangeStudySubject(StudySubject value) => StudySubject = value;
+        public void ChangeStudySubject(StudySubjects value) => StudySubject = value;
         public void ChangeSections(List<ExamSections> value) => Sections = value;
 
-        public static Domain.Aggregates.StudySubject CheckDefinition(ExamDTO model, StudySubjectDTO subject, IEnumerable<int> usedChapters)
+        public static Domain.Aggregates.StudySubjects CheckDefinition(ExamDTO model, StudySubjectDTO subject, IEnumerable<int> usedChapters)
         {
             EntityRules.Exists(subject, "Subject");
             EntityRules.Required(model.Title, "Exam title");
-            var definition = global::Domain.Aggregates.StudySubject.Define(Id: subject.Id, SubjectName: subject.SubjectName, NumberOfChapters: subject.NumberOfChapters);
+            var definition = global::Domain.Aggregates.StudySubjects.Define(Id: subject.Id, SubjectName: subject.SubjectName, NumberOfChapters: subject.NumberOfChapters);
            
             return definition;
         }

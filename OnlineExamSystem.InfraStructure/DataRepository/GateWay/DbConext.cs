@@ -34,7 +34,9 @@ namespace DataRepository.GateWay
 
         {
             modelBuilder.Entity<Exam>().ToTable("Exams");
-            modelBuilder.Entity<StudySubject>().ToTable("StudySubjects");
+            modelBuilder.Entity<StudySubjects>().ToTable("StudySubjects");
+            modelBuilder.Entity<StudySubjects>().Property(s => s.SubjectName).HasMaxLength(Domain.Aggregates.StudySubjects.MaxSubjectNameLength);
+            modelBuilder.Entity<StudySubjects>().HasIndex(s => s.SubjectName).IsUnique();
             modelBuilder.Entity<ExamAttempt>().ToTable("ExaminerAttempts");
             modelBuilder.Entity<ExamSections>().Property(s => s.ChapterNumbers).IsRequired();
             modelBuilder.Entity<ExamAttempt>().Property(a => a.Version).IsRowVersion();
@@ -75,7 +77,7 @@ namespace DataRepository.GateWay
 
         public DbSet<DifficultyLevels> DifficultyLevels { get; set; }
 
-        public DbSet<StudySubject> StudySubjects { get; set; }
+        public DbSet<StudySubjects> StudySubjects { get; set; }
 
         public DbSet<User> Users { get; set; }
         public DbSet<ExamAttempt> ExaminerAttempts { get; set; }

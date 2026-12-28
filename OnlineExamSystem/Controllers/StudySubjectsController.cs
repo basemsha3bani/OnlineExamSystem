@@ -1,6 +1,7 @@
-using Microsoft.AspNetCore.Mvc;
 using Domain.DTOs;
+using Microsoft.AspNetCore.Mvc;
 using OnlineExamSystem.Application.Interface;
+using System;
 
 
 namespace OnlineExamSystem.Controllers
@@ -10,7 +11,22 @@ namespace OnlineExamSystem.Controllers
         private readonly IStudySubjectsService _service;
         public StudySubjectsController(IStudySubjectsService service) { _service = service; }
 
-        public IActionResult Index() => View(_service.list());
+        public IActionResult Index(int page = 1, int pageSize = 10)
+        {
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 1;
+            if (pageSize > 100) pageSize = 100;
+
+            var items = _service.list(page, pageSize);
+            var total = _service.count();
+
+            ViewBag.Page = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalCount = total;
+            ViewBag.TotalPages = (int)Math.Ceiling(total / (double)pageSize);
+
+            return View(items);
+        }
         public IActionResult Create() => View(new Models.StudySubject());
 
         [HttpPost, ValidateAntiForgeryToken]

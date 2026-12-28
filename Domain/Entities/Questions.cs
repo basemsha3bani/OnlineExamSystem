@@ -39,7 +39,7 @@ namespace Domain.Entities
         public void ChangeDifficultyLevelId(int value) => DifficultyLevelId = EntityRules.Positive(value, "DifficultyLevelId");
         public void ChangeStudySubjectId(int? value) => StudySubjectId = value;
         public void ChangeDifficultyLevel(DifficultyLevels value) => DifficultyLevel = value;
-        public void ValidateForSubject(StudySubject subject)
+        public void ValidateForSubject(StudySubjects subject)
         {
             EntityRules.Exists(subject, "Subject");
             if (StudySubjectId != subject.Id) throw new DomainException("Question belongs to another subject.");
@@ -50,7 +50,7 @@ namespace Domain.Entities
         public static void CheckDefinition(QuestionsDTO model, StudySubjectDTO subject)
         {
             EntityRules.Exists(subject, "Subject");
-            var definition = global::Domain.Aggregates.StudySubject.Define(Id: subject.Id, SubjectName: subject.SubjectName, NumberOfChapters: subject.NumberOfChapters);
+            var definition = global::Domain.Aggregates.StudySubjects.Define(Id: subject.Id, SubjectName: subject.SubjectName, NumberOfChapters: subject.NumberOfChapters);
             definition.ValidateChapter(model.ChapterNumber);
             EntityRules.Required(model.QuestionText, "Question text");
             EntityRules.Positive(model.DifficultyLevelId, "Difficulty");

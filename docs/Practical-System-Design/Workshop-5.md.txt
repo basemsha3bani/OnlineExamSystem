@@ -1,0 +1,205 @@
+# Workshop 5 • Where does the time go?
+
+**OnlineExamSystem | Guided lab and submission worksheet**  
+Source: 03-Caching.docx, Workshop 5. Work on a local branch or copy. Leave the shared installation and the original document alone.
+
+**Question:** How much faster can an instructor open the subject list and find W5-001 when MVC renders 25 rows instead of 200? Measure the complete HTTP response. Check separately that the instructor can still reach every subject. If the real task is reading all 200, measure that journey too. A faster first page alone cannot establish that scanning all pages is faster.
+
+## 1. Prepare an isolated lab
+
+1. Open OnlineExamSystem.sln. Use the SDK specified by global.json, SQL Server, a local Redis instance and the same browser throughout. Start any dependencies required by your local sign-in flow. Keep imports and background activity quiet. Use a dedicated local test account.
+2. In SQL Server Management Studio create an empty database named Workshop5Lab on your local development instance. Apply the project schema using the commands below from the repository root in PowerShell. This example assumes local SQL Server with Windows authentication. Adjust the server for your instance. Utilities/DataBaseConnectionConfiguration.cs delegates to AppConfiguration, which reads the environment after JSON. Keep this shell open for both builds.
+   
+~~~powershell
+$env:ConnectionStrings__DbCoreConnectionString = 'Server=localhost;Database=Workshop5Lab;Integrated Security=True;TrustServerCertificate=True'
+$env:Redis_HOSTNAME = 'localhost:6379'
+Test-NetConnection localhost -Port 6379
+dotnet restore
+dotnet ef dbcontext info --context DbConext --project OnlineExamSystem.InfraStructure --startup-project OnlineExamSystem
+~~~
+
+3. Require TcpTestSucceeded = True. Verify the **server and database** in the EF output before updating. If the CLI is missing, restore repository tools if configured or use the EF CLI matching the project packages. If design-time creation fails, use a disposable schema-only copy of the current development database. Confirm the running MVC process resolves the same lab database. Never run the seed on a shared database.
+
+~~~powershell
+dotnet ef database update --context DbConext --project OnlineExamSystem.InfraStructure --startup-project OnlineExamSystem
+~~~
+
+4. Select Workshop5Lab in SSMS and run this once. It assumes the standard dbo schema and an identity Id. If the table already contains rows, start with an empty lab copy. Keep the generated IDs unchanged between builds.
+
+~~~sql
+IF DB_NAME() <> N'Workshop5Lab' THROW 50000, 'Check database', 1;
+IF EXISTS (SELECT 1 FROM dbo.StudySubjects) THROW 50001, 'Use empty table', 1;
+SET XACT_ABORT ON;
+BEGIN TRAN;
+DECLARE @n int = 1;
+WHILE @n <= 200
+BEGIN
+  INSERT dbo.StudySubjects (SubjectName, NumberOfChapters)
+  VALUES (N'W5-' + RIGHT('000' + CONVERT(varchar(3), @n), 3), 1 + (@n-1)%12);
+  SET @n += 1;
+END;
+COMMIT;
+SELECT COUNT(*) AS total, COUNT(DISTINCT SubjectName) AS names
+FROM dbo.StudySubjects;
+SELECT Id, SubjectName, NumberOfChapters FROM dbo.StudySubjects ORDER BY Id;
+~~~
+
+Expect 200 rows and 200 names. In ID order, W5-001 should be first and W5-200 last. Keep this result locally for verification.
+
+## 2. Trace one read
+
+Use Go to Definition from each call. Place breakpoints for this inspection only, then run without a debugger for timing.
+
+| Location | What to verify |
+|---|---|
+| OnlineExamSystem/Controllers/StudySubjectsController.cs | Index calls View(_service.list()). |
+| OnlineExamSystem.Application/InterfaceImplmentation/DataModel/StudySubjectsService.cs | list() delegates to _ops.list(). |
+| StudySubjectsOperations.cs in the infrastructure project | gateway.List() materializes entities before AutoMapper converts them to DTOs. |
+| DataRepository/GateWay/ContextGateway.cs | List uses Query.AsNoTracking() then ToList(). No predicate or paging is supplied. |
+| OnlineExamSystem/Views/StudySubjects/Index.cshtml | Each row displays SubjectName and NumberOfChapters. Edit and Delete links need Id. |
+
+Find the actual SELECT in section 3 and copy its column names into your notes. The aggregate suggests Id, NumberOfChapters and SubjectName. If confirmed, projection would remove none of them. Pagination is a sensible experiment if the full response is large. Redis currently supports session state. Leave subject caching for Workshop 6.
+
+## 3. Make SQL commands attributable
+
+In the local Development logging configuration, merge these settings into the existing Logging section. Keep other settings. Use the simple console logger with scopes enabled. If a custom provider replaces it, enable equivalent request scopes there.
+
+~~~json
+{
+  "Logging": {
+    "LogLevel": {
+      "Microsoft.EntityFrameworkCore.Database.Command": "Information",
+      "Microsoft.AspNetCore.Hosting.Diagnostics": "Information"
+    },
+    "Console": {
+      "FormatterName": "simple",
+      "FormatterOptions": { "IncludeScopes": true, "SingleLine": true }
+    }
+  }
+}
+~~~
+
+To label the script requests, put this temporary middleware in Startup.Configure immediately before app.UseRouting() in both builds. Add using Microsoft.Extensions.Logging; and using Microsoft.Extensions.DependencyInjection; if missing.
+
+~~~csharp
+if (env.IsDevelopment())
+{
+    var lab = app.ApplicationServices.GetRequiredService<ILogger<Startup>>();
+    app.Use(async (ctx, next) =>
+    {
+        var tag = ctx.Request.Headers["X-Workshop"].ToString();
+        if (ctx.Request.Path.Value == "/StudySubjects/Index" &&
+            System.Text.RegularExpressions.Regex.IsMatch(tag, @"^(before|after)-[123]-(1|10)-[0-9]{1,3}$"))
+        {
+            using (lab.BeginScope("Workshop {Tag}", tag))
+            {
+                lab.LogInformation("Starting workshop read");
+                await next();
+            }
+        }
+        else await next();
+    });
+}
+~~~
+
+Run the project profile directly. Use a private local log folder outside the repository. Keep log settings identical across runs. Do not enable sensitive data logging.
+
+~~~powershell
+dotnet run -c Release --project OnlineExamSystem --launch-profile OnlineExamSystem 2>&1 | Tee-Object -FilePath "$env:TEMP\w5-before.log"
+~~~
+
+Open https://localhost:5001/StudySubjects/Index after signing in. Trust your local development certificate if needed. Verify the signed-in account in the UI and inspect the 200 rows. The controller has no explicit authorization attribute, so subject text alone cannot prove identity. Use DevTools → Network → Disable cache. Confirm a 200 response and a StudySubjects SELECT with a request scope. Use the MVC port directly to avoid proxy throttling.
+
+## 4. Collect the baseline
+
+1. In Chrome or Edge open DevTools → Sources → Snippets → New snippet. Copy the contents of measure.js into it, review and save. Run it with Ctrl+Enter and enter **before**. Keep this tab open for both phases. Cookies stay in the browser.
+2. The script checks the baseline IDs, warms up ten times, then runs three pairs of 100 sequential requests and 100 requests with ten workers. Keep the tab foregrounded. Ten workers means up to ten outstanding fetches. Check Network for browser queuing and record the HTTP protocol.
+3. Save workshop5-before.json. Expect six summaries and 600 measured rows. A tag such as before-2-10-37 means round 2, concurrency 10, call 37. Verify that matching scope in the console log. If absent, fix scopes before comparing builds.
+4. Each duration runs from fetch until the full body is read. HTML validation happens afterward. Bytes are decoded body bytes, excluding headers. Record Network transfer size separately if compression matters. Redirects can appear as status 0 with redirect result. The script counts 429 and 503 as rejected responses. Check server logs for the cause. Other HTTP, content, timeout and network failures stay separate from successes.
+5. For one slow successful request, locate its tag in JSON and in Network request headers. Record queueing, waiting for first byte and download time. Match the tag to the scoped EF Executed DbCommand lines and use their RequestId to find request completion time. Compare SQL milliseconds with server and client time. EF command duration can exclude reading all rows. Remaining time may include mapping, Razor rendering, scheduling and transfer. Avoid attributing all of it to one cause.
+6. Count completed SELECT commands per successful tag. Count each execution once, including retries. Exclude worker traffic, warm-up, verification, unrelated routes and failed tags. Report total route SELECTs divided by successful requests and, separately, how many read StudySubjects. These are database round trips, not SQL Server logical page reads. Check for logging gaps before treating missing events as zero.
+
+## 5. Change only the list read
+
+Stop MVC with Ctrl+C. Preserve list() for existing callers. Add the following method declaration to both IStudySubjectsService and IStudySubjectsOperations. Update test doubles if they implement either interface.
+
+~~~csharp
+List<StudySubjectDTO> ListPage(int page, int size);
+~~~
+
+In StudySubjectsOperations add the method below. Import System.Linq and Microsoft.EntityFrameworkCore. Ordering by the unique Id prevents ambiguous page boundaries. Fetch one extra row to decide whether Next is needed without a second COUNT query.
+
+~~~csharp
+public List<StudySubjectDTO> ListPage(int page, int size)
+{
+    var rows = gateway.Query.AsNoTracking()
+        .OrderBy(s => s.Id)
+        .Skip(checked((page - 1) * size))
+        .Take(size + 1).ToList();
+    return mapper.Map<List<StudySubjectDTO>>(rows);
+}
+~~~
+
+In StudySubjectsService forward the call.
+
+~~~csharp
+public List<StudySubjectDTO> ListPage(int page, int size)
+    => _ops.ListPage(page, size);
+~~~
+
+Replace the controller's Index method. The upper bound keeps the offset in range. Use a query parameter so the same action serves all pages.
+
+~~~csharp
+public IActionResult Index(int page = 1)
+{
+    const int size = 25;
+    if (page < 1 || page > int.MaxValue / size) return BadRequest();
+    var rows = _service.ListPage(page, size);
+    ViewBag.PageNumber = page;
+    ViewBag.HasNext = rows.Count > size;
+    if (rows.Count > size) rows.RemoveAt(size);
+    return View(rows);
+}
+~~~
+
+Append this below the table in Views/StudySubjects/Index.cshtml.
+
+~~~cshtml
+@{ int current = ViewBag.PageNumber; }
+<nav aria-label="Subject pages">
+    @if (current > 1)
+    {
+        <a asp-action="Index" asp-route-page="@(current - 1)">Previous</a>
+    }
+    <span>Page @current</span>
+    @if (ViewBag.HasNext)
+    {
+        <a asp-action="Index" asp-route-page="@(current + 1)">Next</a>
+    }
+</nav>
+~~~
+
+Run the same launch command with w5-after.log as the filename. In the original tab refresh the list, confirm the same identity, then check pages 1, 2 and 8. Expect 25 rows each, W5-026 first on page 2 and no Next on page 8. Verify ORDER BY and offset/limit in SQL. Applying Skip after gateway.List() would still load all 200 rows.
+
+Run the snippet again with **after**. It checks eight pages for 200 distinct IDs in ascending order and compares the full set with the original tab's session storage before timing page 1. If it stops, inspect the failing page, Edit URL format, seed order and sign-in state. Fix the cause and rerun. Save workshop5-after.json. Keep the verification traffic out of measured totals.
+
+## 6. Prepare the submission
+
+Copy the six rows below for each phase or fill them as pairs. For each cell enter **before → after**. Report successful samples out of 100 attempts. Keep concurrency levels separate.
+
+| Round | In flight | Success / 100 | Median ms | p95 ms | SELECTs / success | Mean bytes | Errors | Rejected |
+|---|---:|---|---|---|---|---|---|---|
+| 1 | 1 | | | | | | | |
+| 1 | 10 | | | | | | | |
+| 2 | 1 | | | | | | | |
+| 2 | 10 | | | | | | | |
+| 3 | 1 | | | | | | | |
+| 3 | 10 | | | | | | | |
+
+Sort successful durations ascending. For 100 successes the median averages positions 50 and 51. The nearest-rank p95 is position 95. For n successes use ceiling(0.95 × n), counting from one. With zero successes report unavailable. A p95 change from 400 to 280 ms saves (400 − 280) / 400 × 100 = 30%. This is an example only.
+
+Compare paired rounds. Report whether the direction holds across all three and whether errors rose. A smaller page with one SELECT per request can reduce response time while leaving command count unchanged. If users need all rows, time all eight pages end to end and total their bytes and reads before recommending paging.
+
+**Decision to submit:** “Our agreed p95 budget was ___ ms. At ten in flight, ___ of three runs met it. We observed ___ errors and ___ rejections. The ID check showed ___. We would ___ because ___.” If the original list already meets the budget without errors and paging adds clicks without a repeatable improvement, stop and keep the original list. State any locally chosen budget as an assumption.
+
+Include the table, one sanitized slow-request timeline, actual SELECT columns, ID check and decision. Omit raw logs, cookies, connection details and HAR files. Remove temporary logging and middleware after collecting evidence. Keep the experimental changes separate for review.

@@ -16,7 +16,7 @@ if (args.Contains("--localdb")) ExamAttemptBuilderDatabaseChecks.Run(mapper);
 var dto = mapper.Map<Domain.DTOs.ExamSectionsDTO>(ExamSections.Define( Id: 1, SectionName: "Mapped section", NumberOfQuestions: 5, ChapterNumbers: new() { 1, 3 } ));
 var entity = mapper.Map<ExamSections>(dto);
 if (entity.NumberOfQuestions != 5 || !entity.ChapterNumbers.SequenceEqual(new[] { 1, 3 })) throw new Exception("Section mapping lost domain configuration");
-if (mapper.Map<Domain.DTOs.StudySubjectDTO>(StudySubject.Define( SubjectName: "Subject", NumberOfChapters: 10 )).NumberOfChapters != 10) throw new Exception("Subject mapping lost chapters");
+if (mapper.Map<Domain.DTOs.StudySubjectDTO>(StudySubjects.Define( SubjectName: "Subject", NumberOfChapters: 10 )).NumberOfChapters != 10) throw new Exception("Subject mapping lost chapters");
 if (mapper.Map<Domain.DTOs.QuestionsDTO>(Questions.Define( QuestionText: "Question", DifficultyLevelId: 1, ChapterNumber: 7 )).ChapterNumber != 7) throw new Exception("Question mapping lost chapter");
 var previous = Directory.GetCurrentDirectory();
 var temporary = Path.Combine(Path.GetTempPath(), "DomainIntegrationChecks_" + Guid.NewGuid().ToString("N"));

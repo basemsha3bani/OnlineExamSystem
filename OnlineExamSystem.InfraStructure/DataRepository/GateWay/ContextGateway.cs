@@ -27,11 +27,35 @@ namespace DataRepository.GateWay
             var query = Include(Query.AsNoTracking(), includes);
             return (predicate == null ? query : query.Where(predicate)).ToList();
         }
-        public async Task <List<T>> ListAsync(Expression<Func<T, bool>> predicate = null, params Expression<Func<T, object>>[] includes)
+        public async Task<List<T>> ListAsync(Expression<Func<T, bool>> predicate = null, params Expression<Func<T, object>>[] includes)
         {
             var query = Include(Query.AsNoTracking(), includes);
             return await (predicate == null ? query : query.Where(predicate)).ToListAsync();
         }
+        public List<T> ListPaged(Expression<Func<T, bool>> predicate, int skip, int take, params Expression<Func<T, object>>[] includes)
+        {
+            var query = Include(Query.AsNoTracking(), includes);
+            if (predicate != null) query = query.Where(predicate);
+            // Stable order is required for paging to be correct - otherwise pages overlap / skip rows
+            return query.OrderBy(x => EF.Property<object>(x, "Id"))
+                        .Skip(skip)
+                        .Take(take)
+                        .ToList();
+        }
+
+        public int Count<T>()
+        {
+            return Query.AsNoTracking().Count();
+        }
+
+      
+
+        public int Count(Expression<Func<T, bool>> predicate = null)
+        {
+            var query = Query.AsNoTracking();
+            return predicate != null ? query.Where(predicate).Count() : query.Count();
+        }
+      
         private IQueryable<T> Include(IQueryable<T> query, Expression<Func<T, object>>[] includes)
         {
             foreach (var include in includes ?? Array.Empty<Expression<Func<T, object>>>())

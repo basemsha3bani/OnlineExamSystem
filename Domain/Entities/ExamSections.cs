@@ -38,7 +38,7 @@ namespace Domain.Entities
         public void ChangeSectionName(string value) => SectionName = EntityRules.Required(value, "SectionName");
         public void ChangeExam(Exam value) => Exam = value;
         public void ChangeexamSectionRules(List<ExamSectionRules> value) => examSectionRules = value;
-        public void ValidateForAttempt(StudySubject subject)
+        public void ValidateForAttempt(StudySubjects subject)
         {
             EntityRules.Exists(subject, "Subject");
             if (NumberOfQuestions < 1 || ChapterNumbers == null || ChapterNumbers.Count == 0
@@ -66,7 +66,7 @@ namespace Domain.Entities
             EntityRules.Positive(model.NumberOfQuestions, "Question count");
             if (model.ChapterNumbers == null || model.ChapterNumbers.Count == 0 || model.ChapterNumbers.Distinct().Count() != model.ChapterNumbers.Count)
             throw new DomainException("A section requires unique chapters.");
-            var definition = global::Domain.Aggregates.StudySubject.Define(Id: subject.Id, SubjectName: subject.SubjectName, NumberOfChapters: subject.NumberOfChapters);
+            var definition = global::Domain.Aggregates.StudySubjects.Define(Id: subject.Id, SubjectName: subject.SubjectName, NumberOfChapters: subject.NumberOfChapters);
             foreach (var chapter in model.ChapterNumbers) definition.ValidateChapter(chapter);
             ExamSectionRules.CheckAllocation(model.NumberOfQuestions, current.ExamSectionRules);
         }
