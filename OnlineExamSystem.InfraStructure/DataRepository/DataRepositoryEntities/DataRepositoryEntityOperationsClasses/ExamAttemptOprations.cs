@@ -67,7 +67,8 @@ namespace DataRepository.DataRepositoryEntities.DataRepositoryEntityOperationsCl
             {
                 Id = attempt.Id,
                 EventType = nameof(ExamGradedEvent),
-                Payload = JsonConvert.SerializeObject(gradedEvent)
+                Payload = JsonConvert.SerializeObject(gradedEvent),
+                
             });
 
             await context.SaveChangesAsync();

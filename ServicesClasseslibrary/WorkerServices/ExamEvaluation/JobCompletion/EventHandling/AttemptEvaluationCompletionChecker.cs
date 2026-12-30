@@ -38,7 +38,7 @@ namespace ServicesClasseslibrary.WorkerServices.ExamEvaluation
                 await eventBus.SubscribeAsync<ExamGradedEvent>(evt =>
                 {
                     results.Enqueue(new System.Tuple<int, int, decimal>(evt.AttemptId, evt.ExaminerId, evt.score));
-                    analyticsQueue.Enqueue(AnalyticsJobDTO.Define(evt.AttemptId, evt.ExaminerId));
+                    analyticsQueue.Enqueue(AnalyticsJobDTO.Define( evt.ExaminerId, evt.AttemptId));
 
                     subscribed = true;
                     return Task.CompletedTask;

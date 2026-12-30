@@ -15,7 +15,7 @@ using ServicesClasseslibrary.WorkerServices.ExamEvaluation.JobExecuting;
 using ServicesClasseslibrary.WorkerServices.Interface.Examiner;
 using ServicesClasseslibrary.WorkerServices.InterfaceImplmentation.Examiner;
 using System.Diagnostics;
-using static ServicesClasseslibrary.WorkerServices.ExamEvaluation.AttemptEvaluationCompletionChecker;
+
 
 namespace ServicesClasseslibrary.WorkerServices.InterfaceImplementation.Examiner
 {

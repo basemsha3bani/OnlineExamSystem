@@ -44,7 +44,7 @@ namespace ServicesClasseslibrary.WorkerServices.InterfaceImplementation.Examiner
             using var scope = scopes.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<IExaminerAttemptBackgroundService>();
 
-            var evaluated = await service.EvaluatePending((id, ex) =>
+             var evaluated = await service.EvaluatePending((id, ex) =>
                 logger.LogError(ex, "Evaluation failed for attempt {AttemptId}", id));
 
          

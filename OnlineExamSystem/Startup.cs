@@ -81,6 +81,13 @@ namespace OnlineExamSystem
             if (env.IsDevelopment())
             {
                 app.UseDeveloperExceptionPage();
+                app.Use(async (ctx, next) =>
+                    {
+                        ctx.Response.Headers["X-Lab-Instance"] =
+                            ctx.Connection.LocalPort == 5101 ? "A" : "B";
+                        await next();
+                    });
+                
             }
             else
             {

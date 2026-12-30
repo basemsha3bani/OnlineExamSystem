@@ -7,9 +7,9 @@ namespace ServicesClasseslibrary.WorkerServices.Messaging
 {
     public sealed class BrokerWorkerOptions
     {
-        public TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(5);
-        public TimeSpan EvaluationInterval { get; set; } = TimeSpan.FromSeconds(5);
-        public TimeSpan PublishIdleDelay { get; set; } = TimeSpan.FromMilliseconds(500);
+        public TimeSpan RetryDelay { get; set; } = TimeSpan.FromMinutes(3);
+        public TimeSpan EvaluationInterval { get; set; } = TimeSpan.FromMinutes(3);
+        public TimeSpan PublishIdleDelay { get; set; } = TimeSpan.FromMinutes(3);
     }
     public abstract class BackgroundWorkerLoop : BackgroundService
     {
